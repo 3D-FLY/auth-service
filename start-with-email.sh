@@ -2,7 +2,7 @@
 
 # Email Configuration
 export EMAIL_USERNAME="3dfly.pod@gmail.com"
-export EMAIL_PASSWORD="guyvzbudawfihtml"
+export EMAIL_PASSWORD="xxx"
 export EMAIL_FROM="3dfly.pod@gmail.com"
 
 echo "=========================================="
