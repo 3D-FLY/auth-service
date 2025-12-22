@@ -88,7 +88,7 @@ public class EmailService implements IEmailService {
             
             Welcome to %s! Your account is now active and ready to use.
             
-            Thank you for joining us. If you have any questions or need assistance, 
+            Thank you for joining us. If you have any questions or need assistance,
             please don't hesitate to reach out to our support team.
             
             Best regards,

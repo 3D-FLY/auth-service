@@ -15,12 +15,12 @@ app.email.mock=false
 # Gmail SMTP Configuration
 spring.mail.host=smtp.gmail.com
 spring.mail.port=587
-spring.mail.username=your-email@gmail.com
-spring.mail.password=your-app-password
+spring.mail.username=3dfly.pod@gmail.com
+spring.mail.password=guyvzbudawfihtml
 spring.mail.properties.mail.smtp.auth=true
 spring.mail.properties.mail.smtp.starttls.enable=true
 spring.mail.properties.mail.smtp.starttls.required=true
-spring.mail.from=your-email@gmail.com
+spring.mail.from=3dfly.pod@gmail.com
 
 # Enable mail health check
 management.health.mail.enabled=true
