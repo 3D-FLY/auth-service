@@ -571,7 +571,8 @@
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify(data)
+                    body: JSON.stringify(data),
+                    credentials: 'include'
                 });
 
                 const result = await response.json();
@@ -608,7 +609,8 @@
                     body: JSON.stringify({
                         email: pendingEmail,
                         code: code
-                    })
+                    }),
+                    credentials: 'include'
                 });
 
                 const result = await response.json();
@@ -656,15 +658,16 @@
         // Check authentication status
         async function checkAuthStatus() {
             try {
-                const response = await fetch(`${API_BASE}/users/me`, {
+                const response = await fetch(`${API_BASE}/auth/validate-token`, {
                     headers: {
                         'Authorization': `Bearer ${currentToken}`
-                    }
+                    },
+                    credentials: 'include'
                 });
 
                 if (response.ok) {
-                    const user = await response.json();
-                    showUserInfo(user);
+                    const result = await response.json();
+                    showUserInfo(result.user);
                 } else {
                     logout();
                 }
@@ -708,26 +711,43 @@
         }
 
         // Logout
-        function logout() {
-            currentToken = null;
-            localStorage.removeItem('authToken');
-            document.getElementById('userInfo').style.display = 'none';
-            document.querySelectorAll('.form-container').forEach(container => container.style.display = 'none');
-            document.getElementById('login').classList.add('active');
-            document.querySelector('.tabs').style.display = 'flex';
-            document.getElementById('registerForm').style.display = 'block';
-            document.getElementById('verificationSection').style.display = 'none';
-            
-            // Reset forms
-            document.getElementById('registerForm').reset();
-            document.getElementById('loginForm').reset();
-            document.getElementById('verificationCode').value = '';
-            
-            hideMessage();
-            
-            // Switch to login tab
-            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-            document.querySelector('.tab:nth-child(2)').classList.add('active');
+        async function logout() {
+            try {
+                // Call backend logout endpoint to blacklist token and clear cookies
+                if (currentToken) {
+                    await fetch(`${API_BASE}/auth/logout`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${currentToken}`
+                        },
+                        credentials: 'include'
+                    });
+                }
+            } catch (error) {
+                console.warn('Logout API call failed:', error);
+            } finally {
+                // Clear local state regardless of API call result
+                currentToken = null;
+                localStorage.removeItem('authToken');
+                document.getElementById('userInfo').style.display = 'none';
+                document.querySelectorAll('.form-container').forEach(container => container.style.display = 'none');
+                document.getElementById('login').classList.add('active');
+                document.querySelector('.tabs').style.display = 'flex';
+                document.getElementById('registerForm').style.display = 'block';
+                document.getElementById('verificationSection').style.display = 'none';
+
+                // Reset forms
+                document.getElementById('registerForm').reset();
+                document.getElementById('loginForm').reset();
+                document.getElementById('verificationCode').value = '';
+
+                hideMessage();
+                showMessage('Logged out successfully', 'success');
+
+                // Switch to login tab
+                document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+            }
         }
 
         // Message helpers

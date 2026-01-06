@@ -30,6 +30,10 @@ public class JwtService {
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
+
+    public String extractFingerprint(String token) {
+        return extractClaim(token, claims -> claims.get("fingerprint", String.class));
+    }
     
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = extractAllClaims(token);
@@ -39,8 +43,19 @@ public class JwtService {
     public String generateToken(UserDetails userDetails) {
         return generateToken(new HashMap<>(), userDetails);
     }
-    
+
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
+        return buildToken(extraClaims, userDetails, jwtExpiration);
+    }
+
+    public String generateTokenWithFingerprint(UserDetails userDetails, String deviceFingerprint) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("fingerprint", deviceFingerprint);
+        return buildToken(claims, userDetails, jwtExpiration);
+    }
+
+    public String generateTokenWithFingerprint(Map<String, Object> extraClaims, UserDetails userDetails, String deviceFingerprint) {
+        extraClaims.put("fingerprint", deviceFingerprint);
         return buildToken(extraClaims, userDetails, jwtExpiration);
     }
     
@@ -90,5 +105,30 @@ public class JwtService {
     
     public long getExpirationTime() {
         return jwtExpiration;
+    }
+
+    /**
+     * Extracts username from token, ignoring expiration.
+     * Used for refresh token flow to validate expired tokens.
+     */
+    public String extractUsernameIgnoringExpiration(String token) {
+        try {
+            return extractClaim(token, Claims::getSubject);
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            return e.getClaims().getSubject();
+        }
+    }
+
+    /**
+     * Validates token signature and structure, ignoring expiration.
+     * Used for refresh token flow to ensure the expired token was legitimately issued.
+     */
+    public boolean isTokenValidIgnoringExpiration(String token, UserDetails userDetails) {
+        try {
+            final String username = extractUsername(token);
+            return username.equals(userDetails.getUsername());
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            return e.getClaims().getSubject().equals(userDetails.getUsername());
+        }
     }
 }
