@@ -1,8 +1,10 @@
 package com.auth.service.dto;
 
+import com.auth.service.entity.User;
 import com.auth.service.enums.AuthenticationType;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -33,7 +35,10 @@ public class RegisterRequest {
     
     @NotBlank(message = "Password confirmation is required")
     private String confirmPassword;
-    
+
+    @NotNull(message = "Role is required")
+    private User.Role role;
+
     @Builder.Default
     private AuthenticationType authenticationType = AuthenticationType.EMAIL_PASSWORD;
 }

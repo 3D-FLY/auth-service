@@ -156,7 +156,7 @@ public class GoogleAuthenticationStrategy implements AuthenticationStrategy {
                     .lastName(googleUser.getLastName())
                     .email(googleUser.getEmail())
                     .password("") // No password for Google users
-                    .role(User.Role.USER)
+                    .role(User.Role.SELLER) // Default to SELLER for Google sign-ups
                     .enabled(true) // Google users are immediately enabled
                     .accountNonExpired(true)
                     .accountNonLocked(true)

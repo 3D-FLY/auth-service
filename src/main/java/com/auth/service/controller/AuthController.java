@@ -26,6 +26,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
@@ -166,6 +167,54 @@ public class AuthController {
 
         log.info("Token validated successfully for user: {}", user.getEmail());
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/debug/token")
+    public ResponseEntity<Map<String, Object>> debugToken(HttpServletRequest request) {
+        log.info("Token debug request received");
+
+        String token = extractTokenFromRequest(request);
+        if (token == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No token provided"));
+        }
+
+        try {
+            Map<String, Object> tokenInfo = new HashMap<>();
+            tokenInfo.put("username", jwtService.extractUsername(token));
+            tokenInfo.put("allClaims", jwtService.extractAllClaims(token));
+            tokenInfo.put("isExpired", jwtService.isTokenExpired(token));
+
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getPrincipal() instanceof User user) {
+                tokenInfo.put("currentUser", Map.of(
+                    "id", user.getId(),
+                    "email", user.getEmail(),
+                    "role", user.getRole().name(),
+                    "authorities", user.getAuthorities().stream()
+                        .map(a -> a.getAuthority())
+                        .toList()
+                ));
+            }
+
+            return ResponseEntity.ok(tokenInfo);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid token: " + e.getMessage()));
+        }
+    }
+
+    private String extractTokenFromRequest(HttpServletRequest request) {
+        // Try cookie first
+        String token = cookieService.extractTokenFromCookie(request, cookieService.getAccessTokenName());
+
+        // Fallback to Authorization header
+        if (token == null) {
+            String authHeader = request.getHeader("Authorization");
+            if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                token = authHeader.substring(7);
+            }
+        }
+
+        return token;
     }
 
     @PostMapping("/refresh-token")

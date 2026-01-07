@@ -386,7 +386,16 @@
                             <input type="password" id="confirmPassword" name="confirmPassword" required>
                         </div>
                     </div>
-                    
+
+                    <div class="form-group">
+                        <label for="role">I am a</label>
+                        <select id="role" name="role" required style="width: 100%; padding: 15px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 1em;">
+                            <option value="">Select your role</option>
+                            <option value="SELLER">Seller</option>
+                            <option value="SUPPLIER">Supplier</option>
+                        </select>
+                    </div>
+
                     <button type="submit" class="btn">Create Account</button>
                 </form>
 
@@ -520,11 +529,17 @@
                 email: formData.get('email'),
                 password: formData.get('password'),
                 confirmPassword: formData.get('confirmPassword'),
+                role: formData.get('role'),
                 authenticationType: 'EMAIL_PASSWORD'
             };
 
             if (data.password !== data.confirmPassword) {
                 showMessage('Passwords do not match', 'error');
+                return;
+            }
+
+            if (!data.role) {
+                showMessage('Please select your role', 'error');
                 return;
             }
 

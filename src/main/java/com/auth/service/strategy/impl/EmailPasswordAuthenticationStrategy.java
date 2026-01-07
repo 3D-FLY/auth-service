@@ -64,7 +64,7 @@ public class EmailPasswordAuthenticationStrategy implements AuthenticationStrate
                 .lastName(request.getLastName())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
-                .role(User.Role.USER)
+                .role(request.getRole())
                 .enabled(false) // Disabled until email verification
                 .accountNonExpired(true)
                 .accountNonLocked(true)

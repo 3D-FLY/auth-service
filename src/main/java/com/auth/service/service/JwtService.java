@@ -1,10 +1,12 @@
 package com.auth.service.service;
 
+import com.auth.service.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -13,6 +15,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -68,6 +71,21 @@ public class JwtService {
             UserDetails userDetails,
             long expiration
     ) {
+        // Add minimal claims to JWT - only what's needed for authorization
+        var authorities = userDetails.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toList());
+
+        extraClaims.put("authorities", authorities);
+
+        // If userDetails is our User entity, add only essential claims
+        if (userDetails instanceof User user) {
+            extraClaims.put("role", user.getRole().name());
+            extraClaims.put("userId", user.getId());
+            // Note: 'sub' claim already contains email, no need to duplicate
+            // Note: fullName is sensitive PII - frontend gets it from response body
+        }
+
         return Jwts.builder()
                 .claims(extraClaims)
                 .subject(userDetails.getUsername())
@@ -90,7 +108,7 @@ public class JwtService {
         return extractClaim(token, Claims::getExpiration);
     }
     
-    private Claims extractAllClaims(String token) {
+    public Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getSignInKey())
                 .build()

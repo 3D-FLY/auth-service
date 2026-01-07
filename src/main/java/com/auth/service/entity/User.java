@@ -52,9 +52,9 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String lastName;
     
-    @Builder.Default
     @Enumerated(EnumType.STRING)
-    private Role role = Role.USER;
+    @Column(nullable = false)
+    private Role role; // No default - must be explicitly set during registration
     
     @Builder.Default
     @Column(nullable = false)
@@ -120,6 +120,8 @@ public class User implements UserDetails {
     }
     
     public enum Role {
-        USER, ADMIN
+        ADMIN,      // App managers - can view all users and system data
+        SELLER,     // Sellers - business users with seller-specific views
+        SUPPLIER    // Suppliers - business users with supplier-specific views
     }
 }
