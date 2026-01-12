@@ -36,6 +36,9 @@ dependencies {
     // Database
     runtimeOnly 'com.h2database:h2' // For development
     runtimeOnly 'org.postgresql:postgresql' // For production
+
+    // Liquibase
+    implementation 'org.liquibase:liquibase-core'
     
     // Lombok
     compileOnly 'org.projectlombok:lombok'

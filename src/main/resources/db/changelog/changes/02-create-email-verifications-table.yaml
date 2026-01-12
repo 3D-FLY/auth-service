@@ -1,0 +1,69 @@
+databaseChangeLog:
+  - changeSet:
+      id: 02-create-email-verifications-table
+      author: auth-service
+      changes:
+        - createTable:
+            tableName: email_verifications
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: verified
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: attempts
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: email_verifications
+            indexName: idx_email_verifications_email
+            columns:
+              - column:
+                  name: email
+        - createIndex:
+            tableName: email_verifications
+            indexName: idx_email_verifications_code
+            columns:
+              - column:
+                  name: code
+      rollback:
+        - dropIndex:
+            tableName: email_verifications
+            indexName: idx_email_verifications_code
+        - dropIndex:
+            tableName: email_verifications
+            indexName: idx_email_verifications_email
+        - dropTable:
+            tableName: email_verifications
