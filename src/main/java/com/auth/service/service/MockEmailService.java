@@ -47,4 +47,29 @@ public class MockEmailService implements IEmailService {
         log.info("Your account is now active and ready to use.");
         log.info("═══════════════════════════════════════");
     }
+
+    @Override
+    public void sendPasswordResetEmail(String toEmail, String resetToken, String firstName) {
+        log.info("📧 [MOCK EMAIL] Password Reset Email");
+        log.info("═══════════════════════════════════════");
+        log.info("To: {}", toEmail);
+        log.info("Subject: Password Reset Request - Authentication Service");
+        log.info("═══════════════════════════════════════");
+        log.info("Hi {},", firstName);
+        log.info("");
+        log.info("We received a request to reset your password. 🔒");
+        log.info("");
+        log.info("Reset Token: {}", resetToken);
+        log.info("Reset URL: http://localhost:3000/reset-password?token={}", resetToken);
+        log.info("");
+        log.info("This link will expire in 1 hour.");
+        log.info("═══════════════════════════════════════");
+
+        // For development UI testing - also show in a more prominent way
+        System.out.println("\n" + "=".repeat(50));
+        System.out.println("🔐 PASSWORD RESET TOKEN: " + resetToken);
+        System.out.println("📧 For: " + toEmail);
+        System.out.println("🔗 URL: http://localhost:3000/reset-password?token=" + resetToken);
+        System.out.println("=".repeat(50) + "\n");
+    }
 }

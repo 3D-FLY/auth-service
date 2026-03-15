@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '3.2.0'
     id 'io.spring.dependency-management' version '1.1.4'
+    id 'jacoco'
 }
 
 group = 'com.auth'
@@ -57,8 +58,85 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    finalizedBy jacocoTestReport // Generate report after tests
 }
 
 jar {
     enabled = false
+}
+
+// JaCoCo Configuration
+jacoco {
+    toolVersion = "0.8.11"
+}
+
+jacocoTestReport {
+    dependsOn test // Tests are required to run before generating the report
+
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                // Exclude DTOs
+                '**/dto/**',
+                // Exclude entities (simple data classes)
+                '**/entity/**',
+                // Exclude configurations
+                '**/config/**',
+                // Exclude main application class
+                '**/AuthServiceApplication.class',
+                // Exclude enums
+                '**/enums/**',
+                // Exclude exception classes
+                '**/exception/*Exception.class'
+            ])
+        }))
+    }
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.00 // Start with 0% and increase as you add tests
+            }
+        }
+
+        rule {
+            element = 'CLASS'
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.00
+            }
+            excludes = [
+                '*.dto.*',
+                '*.entity.*',
+                '*.config.*',
+                '*.AuthServiceApplication',
+                '*.enums.*',
+                '*.*Exception'
+            ]
+        }
+    }
+}
+
+// Task to generate coverage report and open it
+task coverage(dependsOn: ['test', 'jacocoTestReport']) {
+    group = 'verification'
+    description = 'Runs tests and generates coverage report'
+
+    doLast {
+        println "\n======================================"
+        println "Coverage Report Generated!"
+        println "======================================"
+        println "HTML Report: build/reports/jacoco/test/html/index.html"
+        println "XML Report:  build/reports/jacoco/test/jacocoTestReport.xml"
+        println "======================================\n"
+    }
 }

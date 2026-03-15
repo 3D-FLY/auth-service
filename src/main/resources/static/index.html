@@ -314,6 +314,43 @@
             font-size: 0.9em;
         }
 
+        .forgot-password-link {
+            text-align: right;
+            margin-top: -10px;
+            margin-bottom: 20px;
+        }
+
+        .forgot-password-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .forgot-password-link a:hover {
+            text-decoration: underline;
+        }
+
+        .back-to-login {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .back-to-login a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .back-to-login a:hover {
+            text-decoration: underline;
+        }
+
+        .token-input {
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+        }
+
         @media (max-width: 600px) {
             .form-row {
                 grid-template-columns: 1fr;
@@ -443,9 +480,66 @@
                         <label for="loginPassword">Password</label>
                         <input type="password" id="loginPassword" name="password" required>
                     </div>
-                    
+
+                    <div class="forgot-password-link">
+                        <a href="#" onclick="showForgotPassword(); return false;">Forgot Password?</a>
+                    </div>
+
                     <button type="submit" class="btn">Sign In</button>
                 </form>
+            </div>
+
+            <!-- Forgot Password Form -->
+            <div id="forgotPassword" class="form-container">
+                <h2 style="text-align: center; margin-bottom: 20px; color: #333;">🔒 Reset Your Password</h2>
+                <p style="text-align: center; color: #666; margin-bottom: 30px;">
+                    Enter your email address and we'll send you a password reset link.
+                </p>
+
+                <form id="forgotPasswordForm">
+                    <div class="form-group">
+                        <label for="resetEmail">Email Address</label>
+                        <input type="email" id="resetEmail" name="email" required>
+                    </div>
+
+                    <button type="submit" class="btn">Send Reset Link</button>
+                </form>
+
+                <div class="back-to-login">
+                    <a href="#" onclick="switchTab('login'); return false;">← Back to Login</a>
+                </div>
+            </div>
+
+            <!-- Reset Password Form -->
+            <div id="resetPassword" class="form-container">
+                <h2 style="text-align: center; margin-bottom: 20px; color: #333;">🔐 Create New Password</h2>
+                <p style="text-align: center; color: #666; margin-bottom: 30px;">
+                    Please enter your new password below.
+                </p>
+
+                <form id="resetPasswordForm">
+                    <div class="form-group">
+                        <label for="resetToken">Reset Token</label>
+                        <input type="text" id="resetToken" name="token" class="token-input" placeholder="Enter token from email" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="newPassword">New Password</label>
+                            <input type="password" id="newPassword" name="newPassword" required minlength="8">
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmNewPassword">Confirm Password</label>
+                            <input type="password" id="confirmNewPassword" name="confirmPassword" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn">Reset Password</button>
+                </form>
+
+                <div class="back-to-login">
+                    <a href="#" onclick="switchTab('login'); return false;">← Back to Login</a>
+                </div>
             </div>
 
             <!-- Messages -->
@@ -471,6 +565,9 @@
         if (currentToken) {
             checkAuthStatus();
         }
+
+        // Check for reset token in URL
+        checkResetTokenInURL();
 
         // Load available authentication types
         loadAvailableAuthTypes();
@@ -784,6 +881,151 @@
         // Auto-format verification code input
         document.getElementById('verificationCode').addEventListener('input', (e) => {
             e.target.value = e.target.value.replace(/[^0-9]/g, '').substring(0, 6);
+        });
+
+        // Check for reset token in URL
+        function checkResetTokenInURL() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const token = urlParams.get('token');
+
+            if (token) {
+                // User clicked reset link from email
+                document.getElementById('resetToken').value = token;
+                showResetPassword();
+                validateResetToken(token);
+            }
+        }
+
+        // Show forgot password form
+        function showForgotPassword() {
+            document.querySelectorAll('.form-container').forEach(container => container.classList.remove('active'));
+            document.getElementById('forgotPassword').classList.add('active');
+
+            // Deactivate all tabs
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+
+            hideMessage();
+        }
+
+        // Show reset password form
+        function showResetPassword() {
+            document.querySelectorAll('.form-container').forEach(container => container.classList.remove('active'));
+            document.getElementById('resetPassword').classList.add('active');
+
+            // Deactivate all tabs
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+
+            hideMessage();
+        }
+
+        // Forgot password form handler
+        document.getElementById('forgotPasswordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            const email = formData.get('email');
+
+            try {
+                showMessage('Sending password reset link...', 'info');
+                const response = await fetch(`${API_BASE}/auth/forgot-password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showMessage(result.message + ' Please check your email for the reset link.', 'success');
+                    document.getElementById('forgotPasswordForm').reset();
+
+                    // Show reset password form
+                    setTimeout(() => {
+                        showResetPassword();
+                    }, 3000);
+                } else {
+                    showMessage(result.message || 'Failed to send reset link', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error. Please try again.', 'error');
+            }
+        });
+
+        // Validate reset token
+        async function validateResetToken(token) {
+            try {
+                showMessage('Validating reset token...', 'info');
+                const response = await fetch(`${API_BASE}/auth/validate-reset-token`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ token })
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.valid) {
+                    showMessage('Token is valid! Please enter your new password.', 'success');
+                } else {
+                    showMessage(result.message || 'Invalid or expired reset token', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error. Please try again.', 'error');
+            }
+        }
+
+        // Reset password form handler
+        document.getElementById('resetPasswordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            const data = {
+                token: formData.get('token'),
+                newPassword: formData.get('newPassword'),
+                confirmPassword: formData.get('confirmPassword')
+            };
+
+            if (data.newPassword !== data.confirmPassword) {
+                showMessage('Passwords do not match', 'error');
+                return;
+            }
+
+            if (data.newPassword.length < 8) {
+                showMessage('Password must be at least 8 characters', 'error');
+                return;
+            }
+
+            try {
+                showMessage('Resetting your password...', 'info');
+                const response = await fetch(`${API_BASE}/auth/reset-password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showMessage(result.message, 'success');
+                    document.getElementById('resetPasswordForm').reset();
+
+                    // Redirect to login after 2 seconds
+                    setTimeout(() => {
+                        switchTab('login');
+                        document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+                        document.querySelector('.tab:nth-child(2)').classList.add('active');
+                    }, 2000);
+                } else {
+                    showMessage(result.message || 'Failed to reset password', 'error');
+                }
+            } catch (error) {
+                showMessage('Network error. Please try again.', 'error');
+            }
         });
     </script>
 </body>

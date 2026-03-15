@@ -9,6 +9,7 @@ import com.auth.service.service.CookieService;
 import com.auth.service.service.DeviceFingerprintService;
 import com.auth.service.service.JwtService;
 import com.auth.service.service.MultiAuthService;
+import com.auth.service.service.PasswordResetService;
 import com.auth.service.service.TokenBlacklistService;
 import com.auth.service.strategy.AuthenticationResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -42,6 +43,7 @@ public class AuthController {
     private final DeviceFingerprintService fingerprintService;
     private final TokenBlacklistService blacklistService;
     private final CookieService cookieService;
+    private final PasswordResetService passwordResetService;
 
     @Value("${app.auth.include-token-in-response}")
     private boolean includeTokenInResponse;
@@ -136,7 +138,37 @@ public class AuthController {
         String message = authService.resendVerificationCode(request);
         return ResponseEntity.ok(Map.of("message", message));
     }
-    
+
+    @PostMapping("/forgot-password")
+    public PasswordResetResponseDTO forgotPassword(@Valid @RequestBody PasswordResetRequestDTO request) {
+        log.info("Password reset request received for email: {}", request.getEmail());
+        String message = passwordResetService.initiatePasswordReset(request.getEmail());
+        return PasswordResetResponseDTO.builder()
+                .message(message)
+                .build();
+    }
+
+    @PostMapping("/validate-reset-token")
+    public ValidateTokenResponseDTO validateResetToken(@Valid @RequestBody ValidateResetTokenRequestDTO request) {
+        log.info("Reset token validation request received");
+        boolean isValid = passwordResetService.validateResetToken(request.getToken());
+        return ValidateTokenResponseDTO.builder()
+                .valid(isValid)
+                .message("Token is valid")
+                .build();
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Map<String, String>> resetPassword(@Valid @RequestBody ResetPasswordRequestDTO request) {
+        log.info("Password reset confirmation request received");
+        String message = passwordResetService.resetPassword(
+            request.getToken(),
+            request.getNewPassword(),
+            request.getConfirmPassword()
+        );
+        return ResponseEntity.ok(Map.of("message", message));
+    }
+
     @GetMapping("/types")
     public ResponseEntity<Map<AuthenticationType, AuthenticationStrategyFactory.AuthenticationInfo>> getAuthTypes() {
         Map<AuthenticationType, AuthenticationStrategyFactory.AuthenticationInfo> authTypes = 
